@@ -15,8 +15,15 @@ let session = null // { code, key, rules, playerName }
 let control = { aborted: false }
 let busy = false
 
-async function call(body) {
-  const res = await fetch(`${API}/api/civil?r=kontroll`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) })
+// Start är en liten fråga och ska svara snabbt; att skicka in resultatet får ta längre tid.
+async function call(body, timeoutMs = body.action === 'start' ? 20000 : 60000) {
+  let res
+  try {
+    res = await fetch(`${API}/api/civil?r=kontroll`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) })
+  } catch (err) {
+    if (err?.name === 'TimeoutError') throw new Error('CAD:en svarar inte just nu. Försök igen om en stund, och säg till administratören om det fortsätter.')
+    throw new Error('Kunde inte nå CAD:en. Kontrollera internetanslutningen och försök igen.')
+  }
   const json = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(json.error || `Servern svarade ${res.status}`)
   return json
