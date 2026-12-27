@@ -21,8 +21,8 @@ Eget projekt: frivillig säkerhetskontroll (Windows, Electron) som spelaren star
 
 ## Starta och testa
 - `npm install`, `npm test` (skannern mot en låtsasmapp), `npm start` (Electron), `npm run build:win` (portabel .exe).
-- Ej testad på riktig Windows än. Kontrollera att appens protokoll (start/submit) och servern i roblox-erlc (`server/cheatCheck.ts`) hålls i synk.
+- Testad hela vägen på GitHubs Windows 2026-12-27 (0.2.0, 11 min, 970 000 filer), inte på en riktig spelares dator. Kontrollera att appens protokoll (start/submit) och servern i roblox-erlc (`server/cheatCheck.ts`) hålls i synk.
 
 ## Att göra
-- Skapa publikt repo (kräver Florians ok) och en release med .exe, och sätt `KONTROLL_APP_URL` på Vercel till nedladdningslänken.
+- Klart: publikt repo och släpp v0.2.0. v0.1.0 fungerar inte (skickar till avstängda Vercel). Släppa ny version: `gh workflow run windows.yml -R F54315/gsrp-kontroll` (provar hela vägen, kräver en giltig kod i secret `TEST_CODE`), hämta artefakten `exe` och kör `gh release create vX -R F54315/gsrp-kontroll GSRP-PCcheck.exe`. Filnamnet måste vara exakt det, länken i CAD:en pekar på senaste släppet.
 - När detta repo är pushat: ta bort `kontroll/` och workflowet `kontroll-app.yml` i roblox-erlc, så det inte finns två kopior.
