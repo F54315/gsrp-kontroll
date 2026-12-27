@@ -1,6 +1,6 @@
 # gsrp-kontroll (appen heter GSRP PCcheck)
 
-Eget projekt: frivillig säkerhetskontroll (Windows, Electron) som spelaren startar själv med en engångskod från admin. Appen är fristående (egen mapp, eget git, eget bygge) men **skickar resultatet till CAD:en** (`roblox-erlc`, Admin → Kontroller) via `POST {KONTROLL_API}/api/civil?r=kontroll` (`start` hämtar reglerna, `submit` skickar signerade träffar). Standardadress `https://roblox-erlc.vercel.app`, kan ändras med `KONTROLL_API` (bara vid `npm start`, inte i den färdiga appen).
+Eget projekt: frivillig säkerhetskontroll (Windows, Electron) som spelaren startar själv med en engångskod från admin. Appen är fristående (egen mapp, eget git, eget bygge) men **skickar resultatet till CAD:en** (`roblox-erlc`, Admin → Kontroller) via `POST {KONTROLL_API}/api/civil?r=kontroll` (`start` hämtar reglerna, `submit` skickar signerade träffar). Standardadress `https://gsrpcad.se` (byttes 2026-12-27, Vercel är avstängt), kan ändras med `KONTROLL_API` (bara vid `npm start`, inte i den färdiga appen).
 
 ## Delar
 - `main.cjs` (fönster, anrop till CAD:en, signering HMAC), `preload.cjs`, `index.html` (hela gränssnittet), `scanner.cjs` (skanningen, lokalt), `rules.cjs` (filändelser).

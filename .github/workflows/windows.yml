@@ -1,0 +1,38 @@
+name: Bygg och prova på Windows
+# Bygger GSRP-PCcheck.exe och kör den mot CAD:en med en engångskod (secret TEST_CODE). Startas för hand, släpper inget.
+on: workflow_dispatch
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:win
+      - uses: actions/upload-artifact@v4
+        with: { name: exe, path: release/GSRP-PCcheck.exe, retention-days: 3 }
+      - name: Den portabla filen startar
+        shell: pwsh
+        run: |
+          Start-Process release\GSRP-PCcheck.exe
+          Start-Sleep 25
+          $p = Get-Process | Where-Object { $_.MainWindowTitle -eq 'GSRP PCcheck' }
+          if (-not $p) { Get-Process | Where-Object Name -like '*PCcheck*'; throw 'inget fönster' }
+          "fönstret är uppe"
+          Get-Process | Where-Object Name -like '*PCcheck*' | Stop-Process -Force
+      - name: Hela kontrollen
+        shell: pwsh
+        env: { CODE: "${{ secrets.TEST_CODE }}" }
+        run: |
+          # Ofarliga testfiler (bara text) som ska ge träff
+          Set-Content "$env:USERPROFILE\Downloads\jjsploit-test.exe" 'ofarlig testfil'
+          reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v jjsploit-autostart /d "C:\finns\inte.exe" /f
+          npm i --no-save playwright-core@1
+          node test-win/e2e.cjs "release\win-unpacked\GSRP PCcheck.exe"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: bilder, path: "*.png", retention-days: 3 }

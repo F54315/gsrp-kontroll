@@ -36,8 +36,8 @@ const ext = (name) => {
 // Tar bort Windows-användarnamnet ur en sökväg, så att personens namn inte skickas med
 function cleanPath(p) {
   return String(p)
-    .replace(/^([A-Za-z]:[\\/]Users[\\/])[^\\/]+/i, '$1<användare>')
-    .replace(/^(\/home\/|\/Users\/)[^/]+/, '$1<användare>')
+    .replace(/([A-Za-z]:[\\/]Users[\\/])[^\\/"'<>|*?\r\n]+/gi, '$1<användare>')
+    .replace(/(\/home\/|\/Users\/)[^/\s"']+/g, '$1<användare>')
 }
 
 // Läser filnamnen i en zip-fil (bara innehållsförteckningen i slutet, inget packas upp). Ger [] om filen inte går att läsa.

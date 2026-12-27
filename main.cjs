@@ -8,7 +8,7 @@ const { scan } = require('./scanner.cjs')
 
 // I den färdiga appen går serveradressen inte att ändra (annars kan en spelare peka om kontrollen till en egen "server" som alltid svarar rent).
 // KONTROLL_API gäller bara när appen körs från källkoden (npm start) för utveckling.
-const API = (!app.isPackaged && process.env.KONTROLL_API) || 'https://roblox-erlc.vercel.app'
+const API = (!app.isPackaged && process.env.KONTROLL_API) || 'https://gsrpcad.se'
 const VERSION = require('./package.json').version
 let win = null
 let session = null // { code, key, rules, playerName }
@@ -22,10 +22,14 @@ async function call(body, timeoutMs = body.action === 'start' ? 20000 : 60000) {
     res = await fetch(`${API}/api/civil?r=kontroll`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) })
   } catch (err) {
     if (err?.name === 'TimeoutError') throw new Error('CAD:en svarar inte just nu. Försök igen om en stund, och säg till administratören om det fortsätter.')
-    throw new Error('Kunde inte nå CAD:en. Kontrollera internetanslutningen och försök igen.')
+    throw Object.assign(new Error('Kunde inte nå CAD:en. Kontrollera internetanslutningen och försök igen.'), { network: true })
   }
   const json = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(json.error || `Servern svarade ${res.status}`)
+  if (!res.ok) {
+    if (json.error) throw new Error(json.error)
+    // Inget svar från CAD:en själv: Cloudflare stoppade anropet (spärrad adress) eller så är servern nere
+    throw new Error(res.status === 403 ? 'Din internetanslutning är spärrad från CAD:en, så kontrollen kan inte köras. Säg till administratören.' : `CAD:en fungerar inte just nu (fel ${res.status}). Försök igen om en stund, och säg till administratören om det fortsätter.`)
+  }
   return json
 }
 
@@ -64,11 +68,23 @@ ipcMain.handle('scan', async () => {
     const payload = JSON.stringify({ findings: result.findings, stats: { ...result.stats, ruleVersion: 1 }, appVersion: VERSION })
     const signature = crypto.createHmac('sha256', session.key).update(payload).digest('hex')
     try {
-      const sent = await call({ action: 'submit', code: session.code, payload, signature })
+      let sent
+      for (let i = 0; ; i++) {
+        try {
+          sent = await call({ action: 'submit', code: session.code, payload, signature })
+          break
+        } catch (err) {
+          if (!err.network || i >= 3) throw err // kort avbrott i nätet ska inte kasta bort hela kontrollen
+          await new Promise((r) => setTimeout(r, 5000))
+        }
+      }
       return { ok: true, sent: true, verdict: sent.verdict, findings: result.findings, stats: result.stats }
     } catch (err) {
       return { ok: true, sent: false, error: err.message, findings: result.findings, stats: result.stats }
     }
+  } catch (err) {
+    console.error(err)
+    return { ok: false, error: `Kontrollen avbröts av ett fel och inget skickades: ${err.message}. Säg till administratören.` }
   } finally {
     busy = false
   }
